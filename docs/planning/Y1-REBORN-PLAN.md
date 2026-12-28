@@ -254,7 +254,8 @@ and rate (the Y2's lists S16_LE at 44.1 and 48 kHz and falls back to 44.1 kHz, c
 at stream open the simple mixer element **`Master`** is set by dB — **−24 dB** for headphones (−3 dB only for
 the speaker, which Reborn uses only when a jack device reports the jack empty; the Y1 has no jack device, so
 never) — and the **`Headphone`** element's playback switch is turned on; the user's volume is a software gain
-in Reborn. The optional `HP Output Level` and `PCM Filter` controls are absent on the Y1 (Reborn then keeps −24 dB).
+in Reborn. The optional `HP Output Level` and `PCM Filter` controls are absent on the Y1 (Reborn then kept −24 dB;
+since 1.0.0-beta.9.3.78.2 its Headphone Level is `Master` itself, [headphone output](../HEADPHONE-OUTPUT.md#the-innioasis-y1)).
 
 Changes:
 - **Codec** (`kernel/y1/mt6323-codec.c`): the gain control renamed `Master Playback Volume` with a dB scale,

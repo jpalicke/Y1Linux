@@ -25,6 +25,21 @@ Stock (REA of the stock kernel's vendor driver `cs43131_apply_out_fs`): headphon
 It has no impedance measurement. The route comes from jack detection (HP_STATUS / EINT16). Stock's 16-step volume
 table tops out at −3 dB, so the stock maximum is about 0.71 Vrms.
 
+## The Innioasis Y1
+
+The Y1 has no CS43131 and no `HP Output Level` control. Its headphone amplifier is the MT6323's, with one gain of
+eight steps, 2 dB apart, exposed as `Master` (−14 to 0 dB; relative, the output voltage has not been measured).
+Reborn (`rb_gain_master` in `crates/reborn-audio/native/audio.c`) makes the level that gain:
+
+| Level | Gain step | Above Low | The volume scale takes |
+| --- | --- | --- | --- |
+| **Low** (default) | 0 | 0 dB | 0 dB |
+| Medium | 3 | 6 dB | 5.98 dB |
+| High | 7 | 14 dB | 13.76 dB |
+
+Low is the gain every Y1 stream had before. The user's volume stays a software gain on the Y1: 2 dB steps are
+too coarse for it, and the gain cannot go below step 0. Whether High clips at full volume has not been measured.
+
 ## What Y2Linux does now
 
 - **Kernel** (`kernel/patches/0030-cs43130-system-pm.patch`): ALSA control `HP Output Level` (Low/Medium/High) on

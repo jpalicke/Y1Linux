@@ -9,7 +9,7 @@
  * speaker amplifier (an aux device fed from HPOUT) and down after it, the stock order.
  * Reborn (docs/planning/Y1-REBORN-PLAN.md, stage R3) sets a "Master" element by dB, so the gain is that
  * control with a dB scale: step 7 = 0 dB, 2 dB a step (the steps are the stock HAL's; the absolute level is
- * not measured). Reborn's -24 dB for headphones clamps to step 0.
+ * not measured). Reborn's Headphone Level is this gain: Low step 0, Medium step 3, High step 7.
  * The headphone jack: stock's ACCDET plug switch, EINT0 on GPIO135, read as a GPIO (low with a plug in, measured on
  * the owner's Y1, 2026-11-09). Each edge restarts a 250 ms quiet period (stock: 256 ms EINT debounce), then the
  * level is reported on the card's jack "Headphone" (input "Y2Audio Headphone", SW_HEADPHONE_INSERT), the Y2's
