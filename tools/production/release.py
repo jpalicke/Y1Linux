@@ -207,6 +207,35 @@ def deterministic_tar(output, root, members, epoch):
                 archive.add(path, arcname=path.relative_to(root.parent).as_posix(), recursive=False, filter=normalise)
 
 
+PACKAGES_NOTE = """The Alpine Linux packages of the locked build environment (tools/build/inputs.lock.json and
+connectivity-host.lock.json), unchanged and signed by Alpine: its server keeps only the newest build of
+each, and tools/build/prepare.py takes the ones it no longer has from here. They are build tools; none
+is in an image. Sources and licences: the .PKGINFO inside each package names its licence, its origin and
+the aports commit it was built from (https://gitlab.alpinelinux.org/alpine/aports); the upstream
+archives are at https://distfiles.alpinelinux.org/distfiles/v3.24/.
+"""
+
+
+def build_packages(assets, epoch, project=PROJECT):
+    """The locked Alpine packages as one release file, the fallback of tools/build/prepare.py (#196)."""
+    from tools.build.prepare import packages_name
+    locks = [json.loads((project / 'tools/build' / name).read_text())
+             for name in ('inputs.lock.json', 'connectivity-host.lock.json')]
+    wanted = {item['name']: item['sha256'] for lock in locks for item in lock['apk_packages']}
+    with tempfile.TemporaryDirectory(prefix='y2-build-packages-') as folder:
+        root = Path(folder) / 'build-packages'
+        root.mkdir()
+        (root / 'README.txt').write_text(PACKAGES_NOTE)
+        for name, digest in wanted.items():
+            source = project / '.cache/apks' / name
+            if sha256(source) != digest:
+                raise SystemExit(f'{source}: not the locked package')
+            shutil.copy2(source, root / name)
+        target = assets / packages_name(project)
+        deterministic_tar(target, root, ['README.txt', *wanted], epoch)
+    return target
+
+
 def start(label):
     """A fresh out/release-<label> for a release built from committed sources, and its step runner."""
     for repo in (PROJECT, REBORN):
@@ -348,7 +377,7 @@ def finish(release, summary, args):
 def source_assets(assets, release, folder, versions, product):
     """The corresponding source every release carries: this project's own Buildroot packages and legal-info
     (<product>-<version>-sources-buildroot-legal-info.tar), the third-party package sources, the toolchain's
-    library sources and the Linux release the kernels are built from."""
+    library sources, the Linux release the kernels are built from and the locked Alpine packages."""
     legal_info = folder / 'buildroot/legal-info'
     epoch = int(json.loads((PROJECT / 'buildroot/inputs.lock.json').read_text())['source_date_epoch'])
     own = sorted(path.name for path in (legal_info / 'sources').iterdir()
@@ -377,6 +406,7 @@ def source_assets(assets, release, folder, versions, product):
     # The exact kernel release the images carry, e.g. linux-6.18.56.tar.xz.
     linux = PROJECT / '.cache/downloads' / f"linux-{versions['kernel_version'].split('-', 1)[0]}.tar.xz"
     shutil.copy2(linux, assets / linux.name)
+    build_packages(assets, epoch)
 
 
 def previous_package(current=None):

@@ -13,7 +13,7 @@ document links, rather than relocating or deleting proof. See the
 [shared knowledge rules](KNOWLEDGE_BASE.md)
 and the other repository's catalog for product-wide context.
 
-Indexed pages: **388**. Explicit scope notices: **228**.
+Indexed pages: **392**. Explicit scope notices: **229**.
 
 ## Entry
 
@@ -351,6 +351,7 @@ Indexed pages: **388**. Explicit scope notices: **228**.
 | [Internal Storage setup plan](planning/INTERNAL-STORAGE-SETUP-PLAN.md) | Automatic Internal Storage: cases, safety, layout |
 | [Headphone output](HEADPHONE-OUTPUT.md) | Output level, headphone profiles (AutoEQ), DAC filter, CS43131 facts, measurement plan and player correction |
 | [Last.fm scrobbling](LASTFM.md) | User guide: set-up, what counts, offline, privacy and security |
+| [Apps](APPS.md) | User guide: add, open, update and remove other programs, start one in place of Reborn |
 | [Audiobooks](AUDIOBOOKS.md) | User guide: where books go, chapters, progress, speed and sleep timer |
 | [Storage](STORAGE.md) | User guide: the layout, the first-start setup of Internal Storage, old files, SD cards, USB copying and speed, going back to stock |
 | [Faster uploads: receive DMA plan](planning/USB-RX-DMA-MODE1-PLAN.md) | Multi-packet (mode 1) receive DMA: evidence, design, tests |
@@ -430,6 +431,11 @@ Indexed pages: **388**. Explicit scope notices: **228**.
 | [Y2Linux 1.0 Beta 9.3.69 report](validation/Y2-LINUX-1.0-BETA-9.3.69.md) | Beta 9.3.69 (Baseline 322; 9.3.68 was test build 321 only): F89 fixed: a double-read DSI boot's first screen-off sends no panel commands into video mode and goes to reset low (froze GC9503V players since 9.3.63), soft/hard-lockup reports; Classic's Home cover (Y2Linux #181); no album letter with Letters in Album Views off (Y2Reborn #288); skin no_cover and Play/Shuffle All pictures in Cover Flow and lists (Y2Reborn #289 #290); moving texts move together (Y2Reborn #291) |
 | [Y2Linux 1.0 Beta 9.3.70 report](validation/Y2-LINUX-1.0-BETA-9.3.70.md) | Beta 9.3.70 (Baseline 323): a speaker refusing absolute volume (-95) falls back to the player's software volume (Y2Reborn #244); Pair on a paired speaker forgets, finds and pairs it again (Y2Reborn #292); library lists keep their row going forward too (Y2Reborn #284); a heart on Favorites rows (Y2Linux #178); a late cover clears a skin's no_cover mark (#289 follow-up) |
 | [Y2Linux 1.0 Beta 9.3.71 report](validation/Y2-LINUX-1.0-BETA-9.3.71.md) | Beta 9.3.71 (Baseline 324): internet radio no longer stops 2-3 minutes into screen-off playback: the sink's 3 s no-progress clock starts when a block is taken in, so recovering the underrun after a station stalled is not a stuck sink (report 97765100) |
+| [Y2Linux 1.0 Beta 9.3.72 report](validation/Y2-LINUX-1.0-BETA-9.3.72.md) | Beta 9.3.72 (Baseline 325): F87 a never-started MD1 is parked before sleep and a proven kernel refusal no longer quarantines sleep (Y2Linux #197, Y2Reborn #326); F91 fixed eMMC partition table in the device tree (Y2Linux #187); F92 no reset while Power reads held (Y2Linux #199); Couldn't Start reason codes; 3.2.8 radio files accepted |
+| [Y2Linux 1.0 Beta 9.3.73 report](validation/Y2-LINUX-1.0-BETA-9.3.73.md) | Beta 9.3.73 (Baseline 326): F94 Mac-named and damaged SD cards in the library (Y2Linux #201, PR #202); F95 slow cards (Y2Linux #191); book pages build only the shown rows (Y2Linux #192); Up Next keeps its place (Y2Linux #193); FLAC seek and Bluetooth switch (Y2Reborn #318, #327); chapter reads repeated (Y2Reborn #276); build packages in every release (Y2Linux #196) |
+| [Y2Linux 1.0 Beta 9.3.76 report](validation/Y2-LINUX-1.0-BETA-9.3.76.md) | Beta 9.3.76 (Baseline 332): programs beside Reborn (Y2Linux #189, #183, Y2Reborn #260); F87 follow-up: a powered-off MD1 with a stuck clock request is left out of the sleep conditions; Play after the queue ran out (Y2Reborn #319); scroll glide and Cover Flow edges (Y2Reborn #301, #266) |
+| [Y2Linux 1.0 Beta 9.3.77 report](validation/Y2-LINUX-1.0-BETA-9.3.77.md) | Beta 9.3.77 (Baseline 333): a slider's wheel step no longer waits for the session to be saved (Y2Linux #205) |
+| [Y2Linux 1.0 Beta 9.3.78 report](validation/Y2-LINUX-1.0-BETA-9.3.78.md) | Beta 9.3.78 (Baseline 335): skin store on the player (Get Skins, signed catalogue), a skin that ends two starts is set aside, three skins renamed; "Couldn't Start" notices a card changed as it appears |
 | [Y2Linux 1.0 Beta 9.3.25 report](validation/Y2-LINUX-1.0-BETA-9.3.25.md) | Beta 9.3.25 (Baseline 248): videos (own hardware decoder driver, H.264 and MPEG-4 on the video chip, Videos in Reborn; early version), genres split at "/" (Y2Reborn #124) |
 | [Y2Linux 1.0 Beta 9.3.24 report](validation/Y2-LINUX-1.0-BETA-9.3.24.md) | Beta 9.3.24 (Baseline 235): SBC XQ removed (Y2Reborn #123), battery level after charging while off (#113), encoder rate log in reports |
 | [Y2Linux 1.0 Beta 9.3.19 report](validation/Y2-LINUX-1.0-BETA-9.3.19.md) | Beta 9.3.19 (Baseline 228): the update message works again and is opt-in: Update Notifications on Software Update, off by default (Y2Reborn #97) |
@@ -514,6 +520,9 @@ Indexed pages: **388**. Explicit scope notices: **228**.
 | [Y2Linux 1.0 Beta 8.0 report](validation/Y2-LINUX-1.0-BETA-8.0.md) | Beta 8.0 (Baseline 75): 1.0 review fixes, device check |
 | [1.0 release readiness audit](planning/V1-RELEASE-READINESS.md) | What stands between the betas and a 1.0 (2026-10-17/18) |
 | [1.0 code review](planning/V1-CODE-REVIEW.md) | Six area reviews: bugs B1–B8, fixes, coverage |
+| [Programs on Y2Linux](planning/PROGRAMS-PLAN.md) | Design, owner decision and player results |
+| [Writing a program for Y2Linux](developer/PROGRAMS.md) | Source contract |
+| [Developing for Y2Linux](developer/README.md) | Developer entry page |
 | [POWER-FINAL-33 — Reborn skins (themes)](validation/Y2-PLATFORM-V1-POWER-FINAL-33.md) | Installed candidate report |
 | [POWER-FINAL-32 — deep idle during screen-off playback](validation/Y2-PLATFORM-V1-POWER-FINAL-32.md) | Sealed candidate report (in 33) |
 | [POWER-FINAL-31 — folder-first artwork and metadata formats](validation/Y2-PLATFORM-V1-POWER-FINAL-31.md) | Sealed candidate report (in 33) |

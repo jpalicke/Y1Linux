@@ -1,13 +1,13 @@
 #!/bin/sh
 # Innioasis Y1: Reborn's first UI (docs/planning/Y1-REBORN-PLAN.md, stage R2), in place of the Y2's
-# S90reborn, boot-gate and reborn-supervise. /data is a 64 MiB ext4 image on its own tmpfs (Reborn accepts
+# S90y2-session and boot-gate. Without Y2DATA, /data is a 64 MiB ext4 image on its own tmpfs (Reborn accepts
 # only an ext4 /data with schema 1), so nothing survives a reboot. The SSH files already in the RAM
 # overlay's /data are copied in first. The screen timeout is Reborn's default, as on the Y2 (a centre press wakes
-# the dark screen, a 1 s centre hold switches it off: overlay 0033); the speaker setting is seeded off and the speaker pin switched off. Reborn is restarted at most four times (a run of 60 s or more resets the count); no splash,
-# no report, no power-off. With the power daemon (docs/planning/Y1-POWER-PLAN.md, D2) /data must exist before
-# it starts, so S03y1-data runs "data" early; a requested shutdown (/run/y2/shutdown.json) ends the restarts.
+# the dark screen, a 1 s centre hold switches it off: overlay 0033); the speaker setting is seeded off and the speaker
+# pin switched off. The Y2's session daemon keeps Reborn in front, restarts it and shows its failure screen; the pid
+# file is the Y2's, because the power daemon's shutdown stops the session with S90y2-session. With the power daemon
+# (docs/planning/Y1-POWER-PLAN.md, D2) /data must exist before it starts, so S03y1-data runs "data" early.
 RAM=/run/y1-ram
-PIDFILE=/run/y1-reborn.pid
 
 data_ready() {
 	grep -q '^[^ ]* /data ext4 ' /proc/mounts && [ "$(cat /data/.y2data-schema 2>/dev/null)" = 1 ]
@@ -30,30 +30,6 @@ make_data() {
 	grep -q '"speaker": *false' /data/reborn/state/session.json
 }
 
-supervise() {
-	n=0
-	while [ "$n" -lt 5 ]; do
-		read -r began _ < /proc/uptime
-		# The power daemon accepts a shutdown acknowledgement only from the pid in
-		# /run/reborn/process.pid (as the Y2's reborn-supervise writes it).
-		(umask 077; exec /usr/bin/reborn) 2> "/run/y1-reborn-$n.log" &
-		child=$!
-		mkdir -p -m 0700 /run/reborn
-		echo "$child" > /run/reborn/process.pid
-		wait "$child"
-		status=$?
-		rm -f /run/reborn/process.pid
-		echo "y1-reborn: exit $status (attempt $n)" > /dev/kmsg
-		[ ! -e /run/y2/shutdown.json ] || return 0
-		read -r ended _ < /proc/uptime
-		if [ $(( ${ended%.*} - ${began%.*} )) -ge 60 ]; then n=0; else n=$((n + 1)); fi
-		sleep 2
-	done
-	echo "y1-reborn: stopped after 5 quick exits" > /dev/kmsg
-	# The kernel leaves the backlight off until a UI turns it on (kernel/y1/panel-lk.c): show the console.
-	for b in /sys/class/backlight/*/bl_power; do echo 0 > "$b"; done
-}
-
 case "$1" in
 	data)
 		data_ready || make_data
@@ -72,15 +48,12 @@ case "$1" in
 		for tap in /sys/bus/platform/drivers/mtk-pmic-keys/*/tap_power_ms; do
 			[ ! -e "$tap" ] || echo 1000 > "$tap"
 		done
-		supervise &
-		echo $! > "$PIDFILE"
+		start-stop-daemon -S -b -m -p /run/y2/session-supervisor.pid -x /usr/libexec/y2/platform-supervise -- session session-daemon
 		echo OK
 		;;
 	stop)
 		printf 'Stopping Reborn: '
-		[ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null
-		killall reborn 2>/dev/null
-		rm -f "$PIDFILE"
+		start-stop-daemon -K -p /run/y2/session-supervisor.pid 2>/dev/null
 		echo OK
 		;;
 esac

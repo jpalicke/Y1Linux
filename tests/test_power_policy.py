@@ -166,10 +166,11 @@ int main(void){
 #include <string.h>
 #include "spm-policy.h"
 #include "spm-suspend-policy.h"
-static unsigned regs[1024], writes, delay_us, fetched, armed, bad_read, arm_infra, drop_clk;
+static unsigned regs[1024], writes, delay_us, fetched, armed, bad_read, arm_infra, drop_clk, md_adds, settle;
 static unsigned rd(void *ctx,unsigned reg){
  (void)ctx;assert(reg<sizeof regs && !(reg&3));
  if(reg==SPM_PCM_IM_LEN && bad_read)return 0;
+ if(reg==SPM_CLK_SETTLE)return regs[reg/4]+md_adds;
  return regs[reg/4];
 }
 static void wr(void *ctx,unsigned reg,unsigned value){
@@ -199,31 +200,50 @@ static void reset(void){memset(regs,0,sizeof regs);writes=delay_us=fetched=armed
 int main(void){
  for(unsigned copy=SPM_PWR_STATUS;copy<=SPM_PWR_STATUS_S;copy+=4)for(unsigned bit=9;bit<=11;bit++){
   reset();regs[copy/4]=1U<<bit;
-  assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER)==-EBUSY && !writes && !armed);
+  assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle)==-EBUSY && !writes && !armed);
  }
  reset();regs[SPM_PCM_REG13_DATA/4]=0;
- assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER)==-EBUSY && !armed && delay_us==2500);
+ assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle)==-EBUSY && !armed && delay_us==2500);
  assert(!(regs[SPM_POWER_ON_VAL1/4]&R7_UART_CLK_OFF_REQ));
- reset();bad_read=1;assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER)==-EIO && !armed);
+ reset();bad_read=1;assert(y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle)==-EIO && !armed);
  /* CPU0/debug/MCU status bits remain powered; they are not secondary CPUs. */
  reset();regs[SPM_PWR_STATUS/4]=regs[SPM_PWR_STATUS_S/4]=0x314c;
- assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER) && armed==1);
+ assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle) && armed==1);
  y2_spm_suspend_clean(&io);
  /* Vendor infra_pdn=1 clears CC_DISABLE_INFRA_PWR so the PCM removes INFRA/DDRPHY power; the
   * same CLK_CON read-back refuses entry when that request did not reach the hardware. */
  reset();regs[SPM_PWR_STATUS/4]=regs[SPM_PWR_STATUS_S/4]=0x314c;arm_infra=1;
  regs[SPM_CLK_CON/4]=CC_DISABLE_INFRA_PWR; /* inherited retained state */
- assert(!y2_spm_suspend_arm(&io,0x81000000,1,Y2_SPM_TIMER) && armed==1);
+ assert(!y2_spm_suspend_arm(&io,0x81000000,1,Y2_SPM_TIMER,&settle) && armed==1);
  assert(!(regs[SPM_CLK_CON/4]&CC_DISABLE_INFRA_PWR) && (regs[SPM_CLK_CON/4]&CC_LOCK_INFRA_DCM));
  reset();regs[SPM_PWR_STATUS/4]=regs[SPM_PWR_STATUS_S/4]=0x314c;arm_infra=1;drop_clk=1;
  regs[SPM_CLK_CON/4]=CC_DISABLE_INFRA_PWR;
- assert(y2_spm_suspend_arm(&io,0x81000000,1,Y2_SPM_TIMER)==-EIO && !armed);
+ assert(y2_spm_suspend_arm(&io,0x81000000,1,Y2_SPM_TIMER,&settle)==-EIO && !armed);
  reset();regs[SPM_PWR_STATUS/4]=regs[SPM_PWR_STATUS_S/4]=0x314c;
- assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER) && (regs[SPM_CLK_CON/4]&CC_DISABLE_INFRA_PWR));
+ assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle) && (regs[SPM_CLK_CON/4]&CC_DISABLE_INFRA_PWR));
  assert(regs[SPM_PCM_TIMER_VAL/4]==1800U*32768U && regs[SPM_PCM_WDT_TIMER_VAL/4]==1830U*32768U);
+ /* F87: what MD1 adds is subtracted as the vendor does; more than the whole budget (LK's MD1 still
+  * powered) keeps the full 99 instead of refusing the sleep, and is reported raw. */
+ static const unsigned md[][2]={{0,99},{7,92},{99,0},{100,99},{150,99},{0xffffffffU,99}};
+ for(unsigned n=0;n<sizeof md/sizeof md[0];n++){
+  reset();md_adds=md[n][0];
+  assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle) && armed==1);
+  assert(settle==md[n][0] && regs[SPM_CLK_SETTLE/4]==md[n][1]);
+ }
+ md_adds=0;
+ /* F87 follow-up: the PCM waits for MD1's sleep, except while MD1 has no power (both copies) and its
+  * request is still raised; CONN always counts. */
+ static const struct { unsigned status, status_s, request, md; } standby[]={
+  {0x314c,0x314c,0,1},{0x314c,0x314c,1,0},{0x314d,0x314d,1,1},{0x314d,0x314c,1,1},{0x314c,0x314d,1,1}};
+ for(unsigned n=0;n<sizeof standby/sizeof standby[0];n++){
+  reset();regs[SPM_PWR_STATUS/4]=standby[n].status;regs[SPM_PWR_STATUS_S/4]=standby[n].status_s;
+  if(standby[n].request)regs[SPM_PCM_REG13_DATA/4]|=R13_MD_SRCCLKENI;
+  assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TIMER,&settle) && armed==1);
+  assert(regs[SPM_AP_STANBY_CON/4]==((1U<<20)|(standby[n].md<<19)|(1U<<4)));
+ }
  /* Backoff (power plan 2026-11-24): the longest allowed period is armed exactly, watchdog +30 s. */
  reset();regs[SPM_PWR_STATUS/4]=regs[SPM_PWR_STATUS_S/4]=0x314c;
- assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TICKS(Y2_SPM_MAINTENANCE_MAX_S)) && armed==1);
+ assert(!y2_spm_suspend_arm(&io,0x81000000,0,Y2_SPM_TICKS(Y2_SPM_MAINTENANCE_MAX_S),&settle) && armed==1);
  assert(regs[SPM_PCM_TIMER_VAL/4]==14400U*32768U && regs[SPM_PCM_WDT_TIMER_VAL/4]==14430U*32768U);
  y2_spm_suspend_clean(&io);
  assert(!(regs[SPM_PCM_CON1/4]&(CON1_PCM_WDT_EN|CON1_PCM_TIMER_EN)));
