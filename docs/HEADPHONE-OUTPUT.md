@@ -38,7 +38,9 @@ Reborn (`rb_gain_master` in `crates/reborn-audio/native/audio.c`) makes the leve
 | High | 7 | 14 dB | 13.76 dB |
 
 Low is the gain every Y1 stream had before. The user's volume stays a software gain on the Y1: 2 dB steps are
-too coarse for it, and the gain cannot go below step 0. Whether High clips at full volume has not been measured.
+too coarse for it, and the gain cannot go below step 0. Whether High clips at full volume has not
+been measured. By ear on a Y1 (2026-12-28), Medium and High are louder than Low, and High distorts some with in-ear
+headphones.
 
 ## What Y2Linux does now
 
